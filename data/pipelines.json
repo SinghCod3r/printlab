@@ -1,5 +1,17 @@
 [
   {
+    "id": "pipe-1798088559038",
+    "repository": "OpenPrinting/cups",
+    "commitSha": "7f7f1f05",
+    "branch": "main",
+    "status": "passed",
+    "startedAt": "2026-12-24T05:02:39.038Z",
+    "completedAt": "2026-12-24T05:02:39.038Z",
+    "duration": 10,
+    "passedTests": 3,
+    "totalTests": 3
+  },
+  {
     "id": "pipe-1798001383035",
     "repository": "OpenPrinting/cups",
     "commitSha": "72aec461",
