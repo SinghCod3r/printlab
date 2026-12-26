@@ -82,7 +82,7 @@ export default function RunDetailsClient({ initialRun, initialResults, runId }: 
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xs text-gray-500 uppercase font-semibold">Avg Execution</span>
-                  <span className="font-medium text-gray-900">{results.length > 0 ? (results.reduce((acc, r) => acc + r.executionDuration, 0) / results.length).toFixed(0) : 0}ms</span>
+                  <span className="font-medium text-gray-900">{results.length > 0 ? (results.reduce((acc, r) => acc + r.executionDuration, 0) / results.length).toFixed(2) : 0}s</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xs text-gray-500 uppercase font-semibold">Print Queue Size</span>

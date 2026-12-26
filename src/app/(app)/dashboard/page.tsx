@@ -24,7 +24,7 @@ export default async function Dashboard() {
   const avgSsim = validSsim.length > 0 ? (validSsim.reduce((a, b) => a + b, 0) / validSsim.length).toFixed(4) : "--";
 
   const totalDuration = flatResults.reduce((acc, r) => acc + (r.executionDuration || 0), 0);
-  const avgDuration = totalTests > 0 ? Math.round(totalDuration / totalTests) : 0;
+  const avgDuration = totalTests > 0 ? (totalDuration / totalTests).toFixed(2) : 0;
   
   const recentRuns = runs.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()).slice(0, 5);
   const recentFailures = flatResults.filter((r) => r.verdict?.toLowerCase() === "fail").sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, 5);
@@ -49,7 +49,7 @@ export default async function Dashboard() {
           <StatCard className="col-span-1 transition-all group-hover:border-blue-300 group-hover:shadow-md" label="Avg Image SSIM" value={avgSsim} detail="Across all test runs" />
         </Link>
         <Link href="/runs" className="group">
-          <StatCard className="col-span-1 transition-all group-hover:border-blue-300 group-hover:shadow-md" label="Avg Execution" value={`${avgDuration}ms`} detail="Per test case" />
+          <StatCard className="col-span-1 transition-all group-hover:border-blue-300 group-hover:shadow-md" label="Avg Execution" value={`${avgDuration}s`} detail="Per test case" />
         </Link>
         <Link href="/regressions" className="group">
           <StatCard className="col-span-1 transition-all group-hover:border-red-300 group-hover:shadow-md" label="Open Regressions" value={openRegressions} detail={openRegressions > 0 ? "Requires attention" : "System stable"} />

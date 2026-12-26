@@ -30,7 +30,7 @@ export default async function TestResultPage({ params }: { params: Promise<{ id:
 
   return (
     <Suspense fallback={<div>Loading test details...</div>}>
-      <TestResultClient initialRun={run} initialResult={result} runId={id} testId={testId} />
+      <TestResultClient run={run} result={result} />
     </Suspense>
   )
 }

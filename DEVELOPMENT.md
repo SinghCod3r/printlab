@@ -20,8 +20,8 @@ This repository enforces a strict zero-comment policy in the source files.
 - No JSX comments `{/* */}`
 Code should be perfectly self-documenting through clean variable naming, small functions, and clear types. All documentation must live in `.md` files like this one.
 
-## Demo Data
-All fixture data is located in `src/lib/demo-data.ts`. Modifying this file will change the data presented across the entire application. The data is deterministic based on hash functions to ensure consistency between test runs, regressions, and metrics.
+## Data
+The dashboard reads the JSON files in `data/`. `scripts/run_tests.py` writes runs and regressions.
 
 ## Building for Production
 ```bash

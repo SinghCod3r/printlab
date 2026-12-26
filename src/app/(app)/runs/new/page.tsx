@@ -4,27 +4,15 @@ import { RunForm } from "./run-form";
 
 
 export default async function NewTestRunPage() {
-  const [printers, simulators, cupsVersions, testSuites, documents] = await Promise.all([
-    provider.getPrinterModels(),
-    provider.getSimulators(),
-    provider.getCupsVersions(),
-    provider.getTestSuites(),
-    provider.getTestDocuments(),
-  ]);
+  const testSuites = await provider.getTestSuites();
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="New Test Run"
-        description="Configure and start a new printing system test run"
+        description="Start a real run on GitHub Actions"
       />
-      <RunForm
-        printers={printers}
-        simulators={simulators}
-        cupsVersions={cupsVersions}
-        testSuites={testSuites}
-        documents={documents}
-      />
+      <RunForm testSuites={testSuites} />
     </div>
   );
 }

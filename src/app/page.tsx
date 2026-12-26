@@ -81,8 +81,8 @@ export default function LandingPage() {
               <div className="rounded-md border border-border p-4">
                 <h3 className="text-sm font-medium mb-1">Simulate</h3>
                 <p className="text-xs text-muted-foreground">
-                  Test against virtual printer models without physical hardware using
-                  Go-based MFP simulation.
+                  Run real CUPS filters against a virtual raster printer, with no
+                  hardware. go-mfp support is planned.
                 </p>
               </div>
               <div className="rounded-md border border-border p-4">
@@ -109,20 +109,18 @@ export default function LandingPage() {
                 "Printer Model",
                 "Test Config",
                 "CUPS",
-                "Print Queue",
-                "Print Job",
-                "Printer Simulator",
-                "Captured Output",
-                "Image Evaluation",
+                "Filter Chain",
+                "Raster Output",
+                                "Image Evaluation",
                 "Pass / Fail",
                 "Regression History",
-                "CI Integration",
+                "GitHub Actions",
               ].map((step, i) => (
                 <span key={step} className="flex items-center gap-2">
                   <span className="px-2 py-1 rounded bg-muted text-foreground">
                     {step}
                   </span>
-                  {i < 10 && <ArrowRight className="h-3 w-3" />}
+                  {i < 7 && <ArrowRight className="h-3 w-3" />}
                 </span>
               ))}
             </div>

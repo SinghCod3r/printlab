@@ -11,7 +11,7 @@ PrintLab uses a modern, lightweight web stack optimized for static deployment or
 
 ## Test Provider Abstraction
 The data layer is completely abstracted behind `TestProvider` (`src/lib/types.ts`). 
-Currently, the application is backed by `DemoProvider` (`src/lib/provider.ts`), which serves deterministic static fixtures.
+The application is backed by `JsonProvider` (`src/lib/provider.ts`), which reads the JSON files in `data/`.
 
 In a real deployment, a `RealRunnerProvider` would implement the same interface and communicate with a backend REST/GraphQL API attached to the OpenPrinting CI orchestrator.
 
