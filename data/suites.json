@@ -36,7 +36,7 @@
         "name": "Color Accuracy",
         "category": "color",
         "requirements": "color",
-        "expectedResult": "Delta E < 3.0",
+        "expectedResult": "Matches the approved baseline",
         "threshold": 0.9
       },
       {
@@ -44,7 +44,7 @@
         "name": "Duplex Printing",
         "category": "duplex",
         "requirements": "duplex",
-        "expectedResult": "Correct binding",
+        "expectedResult": "Two pages with the duplex flag set",
         "threshold": 0.95
       }
     ]

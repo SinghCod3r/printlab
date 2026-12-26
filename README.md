@@ -13,18 +13,30 @@ As CUPS transitions to version 3.x (an all-IPP driverless architecture), ensurin
 **PrintLab is live and fully automated on GitHub Pages:**
 👉 **[https://singhcod3r.github.io/printlab/](https://singhcod3r.github.io/printlab/)**
 
-## 🏗️ GitOps Architecture
-PrintLab is built with a 100% serverless, zero-maintenance architecture:
-- **No Database:** All test results and data are stored directly in this repository as static JSON files in the `data/` directory.
-- **Frontend (GitHub Pages):** The dashboard is a Next.js static export. It is automatically built and deployed to GitHub Pages via the `.github/workflows/deploy.yml` action whenever changes are merged.
-- **Automation Engine (GitHub Actions):** Test execution is handled completely by GitHub Actions (`.github/workflows/run-tests.yml`). The action installs CUPS, Ghostscript, and Python, runs the test runner, and commits the updated data back to the repository.
-- **Triggering Tests:** You can request a new test run directly from the live dashboard. Doing so opens a GitHub Issue, which triggers the test automation pipeline securely without exposing API keys.
+## How it works
+1. GitHub Actions runs `scripts/run_tests.py` daily, on demand, or when a collaborator opens an issue titled `Request Test Run: full` (or `smoke`).
+2. Each test PDF in `tests/documents/` goes through the real CUPS filter chain (`cupsfilter`: pdftopdf and Ghostscript) to a virtual 150 DPI raster printer.
+3. The raster pages are compared with the approved images in `tests/baselines/`. A test fails if the page count or duplex flag is wrong, SSIM drops below its threshold, or more than 0.1% of pixels change.
+4. Results are committed to `data/` and `public/results/`, then the static dashboard is redeployed to GitHub Pages.
+
+This does not yet test IPP transport, print queues, hardware, or `go-mfp`.
+
+## Running the tests
+On Ubuntu:
+
+```bash
+sudo apt-get install cups cups-filters ghostscript
+pip install -r tests/requirements.txt
+python3 scripts/run_tests.py
+```
+
+When an output change is intended, run with `--update-baselines`, review the images and commit them.
 
 ## Features
-- **Test Orchestration**: Configure test runs combining specific CUPS versions, simulated printer models, print modes, and test documents.
-- **Ecosystem Explorer**: Browse OpenPrinting projects, their architectural roles, and dependencies.
-- **Metric Tracking**: Granular tracking of structural similarity (SSIM) and peak signal-to-noise ratio (PSNR) across print output.
-- **Batch Testing**: Compare pass rates across an entire matrix of printer models and CUPS builds.
+- Real regression detection against approved output
+- Baseline, actual and difference images for failures
+- Ecosystem explorer for OpenPrinting projects
+- CI pipeline history for OpenPrinting repositories (a snapshot from October 2026)
 
 ## Local Development (Optional)
 If you wish to modify the dashboard UI locally:

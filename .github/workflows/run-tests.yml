@@ -2,7 +2,7 @@ name: Run Automated Tests
 
 on:
   schedule:
-    - cron: '0 0 * * *' # Run daily at midnight
+    - cron: '0 0 * * *'
   workflow_dispatch:
   issues:
     types: [opened]
@@ -11,66 +11,63 @@ permissions:
   contents: write
   issues: write
 
+concurrency:
+  group: print-tests
+  cancel-in-progress: false
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'issues' ||
+      (startsWith(github.event.issue.title, 'Request Test Run: ') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association))
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          ref: main
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install CUPS and System Dependencies
+      - name: Install CUPS and Ghostscript
         run: |
           sudo apt-get update
-          sudo apt-get install -y cups cups-filters ghostscript python3-pip
+          sudo apt-get install -y cups cups-filters ghostscript
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install Python test dependencies
-        run: pip install pillow opencv-python scikit-image numpy
+      - name: Install Python dependencies
+        run: pip install -r tests/requirements.txt
 
-      - name: Run Test Suite
+      - name: Run print tests
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
         run: |
-          npx tsx scripts/simulate-action.ts
+          suite=full
+          if [ "$ISSUE_TITLE" = "Request Test Run: smoke" ]; then suite=smoke; fi
+          python scripts/run_tests.py --suite "$suite"
 
-      - name: Commit and push changes
+      - name: Commit results
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/
-          # Only commit if there are changes
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ public/results/
           if ! git diff --staged --quiet; then
-            git commit -m "chore: update automated test data"
+            git commit -m "chore: record print test results"
             git push
-          else
-            echo "No changes to commit"
           fi
 
-      - name: Close Issue (if triggered via issue)
+      - name: Close request issue
         if: github.event_name == 'issues'
         uses: actions/github-script@v7
         with:
           script: |
-            github.rest.issues.createComment({
+            const run = require('./data/runs.json')[0];
+            await github.rest.issues.createComment({
+              ...context.repo,
               issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: '✅ The requested test run has been executed and the results have been deployed to the dashboard.'
-            })
-            github.rest.issues.update({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'closed'
-            })
-
+              body: `${run.id}: ${run.passedTests}/${run.totalTests} tests passed. The dashboard will update after the next deploy.`
+            });
+            await github.rest.issues.update({ ...context.repo, issue_number: context.issue.number, state: 'closed' });

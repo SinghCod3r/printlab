@@ -54,22 +54,8 @@ class JsonProvider implements TestProvider {
   }
 
   async getCupsVersions(): Promise<CUPSVersion[]> {
-    return [
-      {
-        id: "cups-2.4.11",
-        version: "2.4.11",
-        releaseDate: "2025-01-15",
-        isLatest: false,
-        components: ["cupsd", "cupsfilters", "libcups"],
-      },
-      {
-        id: "cups-2.5.0",
-        version: "2.5.0",
-        releaseDate: "2025-06-01",
-        isLatest: true,
-        components: ["cupsd", "libcups3", "cups-local", "cups-sharing"],
-      }
-    ];
+    const versions = new Set(readJson<{ cupsVersion: string }[]>('runs.json', []).map(run => run.cupsVersion));
+    return [...versions].map(version => ({ id: version, version, releaseDate: '', isLatest: false, components: ['cups', 'cups-filters'] }));
   }
 
   async getTestDocuments(): Promise<TestDocument[]> {

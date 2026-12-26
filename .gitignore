@@ -46,3 +46,4 @@ public/uploads/
 public/demo-images/
 prisma/*.db
 prisma/*.db-journal
+__pycache__/
