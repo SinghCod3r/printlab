@@ -23,6 +23,7 @@ export default async function handler(request, response) {
   }
   if (!SUITES.includes(suite)) return response.status(400).json({ error: "Unknown test suite." });
 
+  const startedAt = Date.now() - 5000;
   const github = await fetch(DISPATCH_URL, {
     method: "POST",
     headers: {
@@ -34,5 +35,5 @@ export default async function handler(request, response) {
   });
 
   if (!github.ok) return response.status(502).json({ error: `GitHub rejected the request (${github.status}).` });
-  return response.status(202).json({ message: "Run started. Results appear after the tests finish and the site redeploys." });
+  return response.status(202).json({ startedAt, message: "Run started. Results appear after the tests finish and the site redeploys." });
 }
