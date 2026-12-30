@@ -1,158 +1,127 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PageHeader, Card, Badge, ProgressBar } from "@/components/ui";
-import { formatDuration, formatDate, statusBg } from "@/lib/utils";
-import { TestRun, TestResult } from "@/lib/types";
-import { Terminal, Settings, Printer, Cpu, FileText, LayoutTemplate, Copy } from "lucide-react";
+import { ArrowLeft, Cpu, FileText, LayoutTemplate, Printer, Settings } from "lucide-react";
+import { Badge, Card, PageHeader, ProgressBar } from "@/components/ui";
+import type { TestResult, TestRun } from "@/lib/types";
+import { formatDate, formatDuration, statusBg } from "@/lib/utils";
 
-export default function RunDetailsClient({ initialRun, initialResults, runId }: { initialRun: TestRun, initialResults: TestResult[], runId: string }) {
-  const [run, setRun] = useState<TestRun>(initialRun);
-  const [results, setResults] = useState<TestResult[]>(initialResults);
+export default function RunDetailsClient({
+  initialRun,
+  initialResults,
+}: {
+  initialRun: TestRun;
+  initialResults: TestResult[];
+  runId: string;
+}) {
+  const run = initialRun;
+  const results = initialResults;
 
-  const isRunning = run.status === "queued" || run.status === "preparing" || run.status === "running";
-
-  useEffect(() => {
-    // In static export mode, real-time polling is disabled.
-    // Data updates will happen via GitHub Actions static site redeployments.
-  }, []);
-
-  const passed = results.filter((r) => r.verdict?.toLowerCase() === "pass").length;
-  const failed = results.filter((r) => r.verdict?.toLowerCase() === "fail").length;
+  const passed = results.filter((result) => result.verdict === "pass").length;
+  const failed = results.filter((result) => result.verdict === "fail").length;
   const total = results.length || run.totalTests || 1;
-  const progress = Math.round(((passed + failed) / total) * 100);
-
-  // Find the currently running test for live logs
-  const runningTest = results.find(r => r.verdict === "running" || r.verdict === "pending");
-  const liveLogs = runningTest?.logs || (isRunning && run.status === "queued" ? "Queued and waiting for daemon..." : (isRunning ? "Initializing pipeline..." : null));
+  const completed = passed + failed;
+  const ssimValues = results
+    .map((result) => result.metrics?.ssim)
+    .filter((value): value is number => value !== undefined && value !== null);
+  const avgSsim = ssimValues.length > 0
+    ? (ssimValues.reduce((sum, value) => sum + value, 0) / ssimValues.length).toFixed(4)
+    : "--";
+  const avgDuration = results.length > 0
+    ? (results.reduce((sum, result) => sum + result.executionDuration, 0) / results.length).toFixed(2)
+    : "0";
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader 
-        title={`Run ${run.id}`} 
-        description={`Started ${formatDate(run.startedAt)}`} 
+    <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/runs"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          All test runs
+        </Link>
+        <Link href="/compare" className="text-sm font-medium text-primary hover:underline">
+          Compare with another run
+        </Link>
+      </div>
+
+      <PageHeader
+        title={`Run ${run.id}`}
+        description={`Started ${formatDate(run.startedAt)}`}
         actions={<Badge className={`${statusBg(run.status)} capitalize text-sm px-3 py-1`}>{run.status}</Badge>}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card className="p-6 flex flex-col gap-4">
-            <div className="flex justify-between items-center">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
               <div>
-                <div className="text-sm text-gray-500">Duration</div>
-                <div className="font-medium text-lg">{formatDuration(run.duration ?? 0)}</div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider">Duration</div>
+                <div className="font-semibold text-lg tabular-nums">{formatDuration(run.duration ?? 0)}</div>
               </div>
               <div>
-                <div className="text-sm text-gray-500">Avg SSIM</div>
-                <div className="font-medium text-blue-600 text-lg">
-                  {results.filter(r => r.metrics?.ssim).length > 0 
-                    ? (results.filter(r => r.metrics?.ssim).reduce((acc, r) => acc + (r.metrics?.ssim || 0), 0) / results.filter(r => r.metrics?.ssim).length).toFixed(4)
-                    : "--"}
-                </div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider">Avg SSIM</div>
+                <div className="font-semibold text-lg text-primary tabular-nums">{avgSsim}</div>
               </div>
               <div>
-                <div className="text-sm text-gray-500">Passed</div>
-                <div className="font-medium text-green-600 text-lg">{passed}</div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider">Passed</div>
+                <div className="font-semibold text-lg text-emerald-600 tabular-nums">{passed}</div>
               </div>
               <div>
-                <div className="text-sm text-gray-500">Failed</div>
-                <div className="font-medium text-red-600 text-lg">{failed}</div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider">Failed</div>
+                <div className="font-semibold text-lg text-red-600 tabular-nums">{failed}</div>
               </div>
               <div>
-                <div className="text-sm text-gray-500">Total</div>
-                <div className="font-medium text-lg">{total}</div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider">Avg Case</div>
+                <div className="font-semibold text-lg tabular-nums">{avgDuration}s</div>
               </div>
             </div>
-            <div className={isRunning ? "animate-pulse" : ""}>
-              <ProgressBar value={progress} max={100} />
-              <div className="flex justify-between mt-2 mb-6">
-                <span className="text-sm font-medium text-gray-600">{progress}% Complete</span>
-                {isRunning && <span className="text-sm text-blue-600 font-medium animate-pulse">Running test {passed + failed + 1} of {total}...</span>}
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-gray-100">
-                <div className="flex flex-col">
-                  <span className="text-xs text-gray-500 uppercase font-semibold">Test Cases</span>
-                  <span className="font-medium text-gray-900">{total}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs text-gray-500 uppercase font-semibold">Passing Rate</span>
-                  <span className={`font-medium ${progress === 100 && failed === 0 ? 'text-green-600' : 'text-gray-900'}`}>{total > 0 ? Math.round((passed / total) * 100) : 0}%</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs text-gray-500 uppercase font-semibold">Avg Execution</span>
-                  <span className="font-medium text-gray-900">{results.length > 0 ? (results.reduce((acc, r) => acc + r.executionDuration, 0) / results.length).toFixed(2) : 0}s</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs text-gray-500 uppercase font-semibold">Print Queue Size</span>
-                  <span className="font-medium text-gray-900">{isRunning ? '1 Active' : '0 Idle'}</span>
-                </div>
-              </div>
-            </div>
+            <ProgressBar value={completed} max={total} />
           </Card>
 
-          {/* Live Logs Terminal */}
-          {(liveLogs || isRunning) && (
-            <Card className="overflow-hidden border-zinc-800 bg-zinc-950 text-zinc-50 flex flex-col shadow-2xl h-80">
-              <div className="flex items-center justify-between px-4 py-2 bg-zinc-900 border-b border-zinc-800">
-                <div className="flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-zinc-400" />
-                  <span className="text-xs font-mono text-zinc-400">
-                    {runningTest ? `Executing: ${runningTest.testCaseId}` : 'Daemon Pipeline Logs'}
-                  </span>
-                </div>
-                <div className="flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-red-500/80"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-green-500/80"></div>
-                </div>
-              </div>
-              <div className="p-4 overflow-y-auto font-mono text-xs text-zinc-300 flex-grow whitespace-pre-wrap">
-                {liveLogs || (run.status === "completed" ? "Pipeline execution completed." : "Awaiting logs...")}
-                {isRunning && <span className="inline-block w-2 h-3 ml-1 bg-zinc-400 animate-pulse" />}
-              </div>
-            </Card>
-          )}
-
-          <h2 className="text-xl font-semibold mt-2">Test Cases ({results.length})</h2>
+          <h2 className="text-lg font-semibold">Test Cases ({results.length})</h2>
           <div className="flex flex-col gap-3">
             {results.map((result) => (
               <Link key={result.id} href={`/runs/${run.id}/tests/${result.testCaseId}`}>
-                <Card className={`p-4 hover:shadow-md transition-all flex flex-col gap-3 ${result.verdict === 'running' ? 'border-blue-500 bg-blue-50' : ''}`}>
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-4">
-                      <div className="p-2 bg-gray-100 rounded-md">
-                        <LayoutTemplate className="h-5 w-5 text-gray-500" />
+                <Card className="p-4 hover:border-primary/40 hover:shadow-sm transition-all flex flex-col gap-3">
+                  <div className="flex justify-between items-center gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="p-2 bg-muted rounded-md shrink-0">
+                        <LayoutTemplate className="h-4 w-4 text-muted-foreground" />
                       </div>
-                      <div>
-                        <div className="font-semibold text-gray-900">{result.testCaseId}</div>
-                        <div className="text-sm text-gray-500">
-                          {result.verdict === 'running' ? 'Executing now...' : `${formatDuration(result.executionDuration ?? 0)} execution time`}
+                      <div className="min-w-0">
+                        <div className="font-semibold text-foreground">{result.testCaseId}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {formatDuration(result.executionDuration)}
+                          {result.failureReasons && result.failureReasons.length > 0
+                            ? ` · ${result.failureReasons[0]}`
+                            : ""}
                         </div>
                       </div>
                     </div>
-                    <Badge className={`${statusBg(result.verdict)} capitalize font-medium px-3 py-1 shadow-sm`}>
+                    <Badge className={`${statusBg(result.verdict)} capitalize shrink-0`}>
                       {result.verdict}
                     </Badge>
                   </div>
-                  
-                  {/* Detailed inline metrics */}
+
                   {result.metrics && (
-                    <div className="grid grid-cols-3 gap-2 pt-3 border-t text-sm">
+                    <div className="grid grid-cols-3 gap-2 pt-3 border-t border-border text-sm">
                       <div className="flex flex-col">
-                        <span className="text-xs text-gray-500 uppercase tracking-wider">SSIM</span>
-                        <span className={`font-medium ${(result.metrics.ssim || 0) >= (result.metrics.threshold || 0.95) ? 'text-green-600' : 'text-red-600'}`}>
-                          {(result.metrics.ssim || 0).toFixed(4)}
+                        <span className="text-xs text-muted-foreground uppercase tracking-wider">SSIM</span>
+                        <span className={`font-medium font-mono tabular-nums ${result.metrics.ssim >= result.metrics.threshold ? "text-emerald-600" : "text-red-600"}`}>
+                          {result.metrics.ssim.toFixed(4)}
                         </span>
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-xs text-gray-500 uppercase tracking-wider">PSNR</span>
-                        <span className="font-medium text-gray-900">{(result.metrics.psnr || 0).toFixed(2)} dB</span>
+                        <span className="text-xs text-muted-foreground uppercase tracking-wider">PSNR</span>
+                        <span className="font-medium font-mono tabular-nums">{result.metrics.psnr.toFixed(2)} dB</span>
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-xs text-gray-500 uppercase tracking-wider">Pixel Diff</span>
-                        <span className="font-medium text-gray-900">{result.metrics.pixelDifference || 0} px</span>
+                        <span className="text-xs text-muted-foreground uppercase tracking-wider">Pixel Diff</span>
+                        <span className="font-medium font-mono tabular-nums">
+                          {result.metrics.pixelDifference} px ({result.metrics.affectedAreaPercent}%)
+                        </span>
                       </div>
                     </div>
                   )}
@@ -162,50 +131,57 @@ export default function RunDetailsClient({ initialRun, initialResults, runId }: 
           </div>
         </div>
 
-        {/* Configuration Sidebar */}
-        <div className="flex flex-col gap-6">
-          <Card className="p-5 flex flex-col gap-4">
-            <h3 className="font-semibold flex items-center gap-2 border-b pb-2">
-              <Settings className="h-4 w-4" /> Environment Config
+        <div className="flex flex-col gap-4">
+          <Card className="p-5 flex flex-col gap-3">
+            <h3 className="font-semibold text-sm flex items-center gap-2 border-b border-border pb-2">
+              <Settings className="h-4 w-4" /> Environment
             </h3>
-            <div className="flex flex-col gap-3 text-sm">
-              <div className="flex justify-between items-start">
-                <span className="text-gray-500 flex items-center gap-1.5"><Printer className="h-3.5 w-3.5" /> Printer</span>
-                <span className="font-medium text-right">{run.config.printerModelId}</span>
+            <dl className="space-y-2.5 text-sm">
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground flex items-center gap-1.5"><Printer className="h-3.5 w-3.5" /> Model</dt>
+                <dd className="font-medium font-mono text-xs text-right">{run.config.printerModelId}</dd>
               </div>
-              <div className="flex justify-between items-start">
-                <span className="text-gray-500 flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5" /> CUPS</span>
-                <span className="font-medium text-right">{run.config.cupsVersionId}</span>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5" /> CUPS</dt>
+                <dd className="font-medium font-mono text-xs text-right">{run.config.cupsVersionId}</dd>
               </div>
-              <div className="flex justify-between items-start">
-                <span className="text-gray-500 flex items-center gap-1.5"><Settings className="h-3.5 w-3.5" /> System</span>
-                <span className="font-medium text-right capitalize">{run.config.printSystemType.replace('-', ' ')}</span>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">cups-filters</dt>
+                <dd className="font-medium font-mono text-xs text-right">{run.config.cupsFiltersVersion ?? "unknown"}</dd>
               </div>
-            </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Ghostscript</dt>
+                <dd className="font-medium font-mono text-xs text-right">{run.config.ghostscriptVersion ?? "unknown"}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Pipeline</dt>
+                <dd className="font-medium capitalize text-xs text-right">{run.config.printSystemType.replace("-", " ")}</dd>
+              </div>
+            </dl>
           </Card>
 
-          <Card className="p-5 flex flex-col gap-4">
-            <h3 className="font-semibold flex items-center gap-2 border-b pb-2">
-              <FileText className="h-4 w-4" /> Print Settings
+          <Card className="p-5 flex flex-col gap-3">
+            <h3 className="font-semibold text-sm flex items-center gap-2 border-b border-border pb-2">
+              <FileText className="h-4 w-4" /> Run Settings
             </h3>
-            <div className="flex flex-col gap-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-500">Document</span>
-                <span className="font-medium">{run.config.documentId}</span>
+            <dl className="space-y-2.5 text-sm">
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Suite</dt>
+                <dd className="font-medium font-mono text-xs">{run.config.testSuiteId}</dd>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Color Mode</span>
-                <span className="font-medium capitalize">{run.config.colorMode}</span>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Color</dt>
+                <dd className="font-medium capitalize text-xs">{run.config.colorMode}</dd>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Duplex</span>
-                <span className="font-medium capitalize">{run.config.duplexMode}</span>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Duplex</dt>
+                <dd className="font-medium capitalize text-xs">{run.config.duplexMode}</dd>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Quality</span>
-                <span className="font-medium">{run.config.dpi} DPI</span>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Resolution</dt>
+                <dd className="font-medium text-xs">{run.config.dpi} DPI</dd>
               </div>
-            </div>
+            </dl>
           </Card>
         </div>
       </div>

@@ -1,36 +1,29 @@
 # Development Guide
 
-This guide is for developers working on the PrintLab prototype.
-
 ## Prerequisites
-- Node.js (v18+)
+- Node.js 20+
 - npm
+- Python 3.12+ (for runner and unit tests)
+- Ubuntu with `cups`, `cups-filters`, and `ghostscript` (for live print runs)
 
-## Getting Started
-1. Clone the repository
-2. Install dependencies: `npm install`
-3. Start the development server: `npm run dev`
-4. Open [http://localhost:3000](http://localhost:3000)
-
-## Code Quality Rules
-**CRITICAL: DO NOT WRITE COMMENTS IN THE CODE.**
-This repository enforces a strict zero-comment policy in the source files. 
-- No inline comments `//`
-- No block comments `/* */`
-- No JSX comments `{/* */}`
-Code should be perfectly self-documenting through clean variable naming, small functions, and clear types. All documentation must live in `.md` files like this one.
-
-## Data
-The dashboard reads the JSON files in `data/`. `scripts/run_tests.py` writes runs and regressions.
-
-## Building for Production
+## Setup
 ```bash
-npm run build
-npm start
+npm ci
+npm run dev
 ```
 
-## Adding a new Page
-1. Create a new directory in `src/app/(app)/`.
-2. Add a `page.tsx` file.
-3. Import `provider` from `src/lib/provider.ts` to fetch data server-side.
-4. If you need navigation, update `navItems` in `src/components/app-shell.tsx`.
+## Checks
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+node --check trigger/api/run-tests.js
+pip install -r tests/requirements.txt
+python3 -m unittest discover -s tests/unit -v
+```
+
+## Code Rules
+- Do not write comments in application source files (`src/`). Keep code self-documenting through clear naming, small functions, and strict types.
+- Put documentation in `.md` files.
+- Keep `data/cases.json` as the single source of truth for test cases; reference IDs from `data/suites.json`.
+- Avoid hardcoding `/printlab` or `SinghCod3r/printlab` — import from `src/lib/config.ts`.

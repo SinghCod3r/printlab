@@ -1,24 +1,41 @@
 import Link from "next/link";
 import { ArrowRight, Network } from "lucide-react";
+import { REPO_URL, withBasePath } from "@/lib/config";
+
+const PIPELINE_STEPS = [
+  "Test PDF",
+  "cupsfilter",
+  "pdftopdf",
+  "Ghostscript",
+  "PWG Raster",
+  "Per-page SSIM / PSNR",
+  "Diff Heatmap",
+  "Regression Tracker",
+  "GitHub Actions",
+];
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="flex items-center justify-between px-6 py-4 border-b border-border bg-card">
         <div className="flex items-center gap-2">
-          <img src="/printlab/logo.png" className="h-5 w-5 object-contain" />
+          <img src={withBasePath("/logo.png")} alt="PrintLab" className="h-5 w-5 object-contain" />
           <span className="font-semibold text-sm">OpenPrinting PrintLab</span>
         </div>
-        <div className="flex items-center gap-4">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-[11px] font-medium text-green-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-600 animate-pulse" />
-            Live Platform
-          </span>
+        <div className="flex items-center gap-4 text-sm">
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Source
+          </a>
           <a
             href="https://github.com/OpenPrinting"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="text-muted-foreground hover:text-foreground transition-colors"
           >
             OpenPrinting
           </a>
@@ -26,101 +43,66 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        <section className="max-w-3xl mx-auto px-6 pt-20 pb-16 text-center">
+        <section className="max-w-3xl mx-auto px-6 pt-20 pb-14 text-center">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
             OpenPrinting PrintLab
           </h1>
           <p className="mt-3 text-lg text-muted-foreground max-w-xl mx-auto">
-            Automated testing and regression visibility for the Linux printing stack
+            Automated visual regression testing for the Linux CUPS filter chain.
           </p>
 
-          <div className="mt-8 flex items-center justify-center gap-3 text-sm font-medium text-muted-foreground">
-            <span className="px-3 py-1.5 rounded-md bg-muted">Run</span>
-            <ArrowRight className="h-4 w-4" />
-            <span className="px-3 py-1.5 rounded-md bg-muted">Compare</span>
-            <ArrowRight className="h-4 w-4" />
-            <span className="px-3 py-1.5 rounded-md bg-muted">Detect</span>
-            <ArrowRight className="h-4 w-4" />
-            <span className="px-3 py-1.5 rounded-md bg-muted">Understand</span>
-          </div>
-
-          <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-md bg-blue-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800 transition-colors"
+              className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
             >
-              Open Test Lab
+              Open Dashboard
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/architecture"
-              className="inline-flex items-center gap-2 rounded-md border border-border px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
             >
               <Network className="h-4 w-4" />
-              Explore Architecture
+              Stack Architecture
             </Link>
           </div>
         </section>
 
-        <section className="max-w-4xl mx-auto px-6 pb-20">
-          <div className="rounded-lg border border-border bg-card p-8">
-            <h2 className="text-lg font-semibold mb-3">Why PrintLab?</h2>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-              OpenPrinting already has important pieces of the testing infrastructure &mdash;
-              including printer simulation via <strong>go-mfp</strong> and image evaluation
-              using SSIM/PSNR metrics with OpenCV. PrintLab demonstrates how those components
-              could be connected into an automated testing and regression workflow.
-            </p>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-6">
-              As CUPS transitions from 2.x to 3.x with its all-IPP driverless architecture,
-              and Printer Applications replace traditional drivers, systematic testing across
-              versions, printer models, and configurations becomes essential.
-            </p>
-
-            <div className="grid sm:grid-cols-3 gap-4">
+        <section className="max-w-4xl mx-auto px-6 pb-20 space-y-6">
+          <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
+            <h2 className="text-base font-semibold mb-3">What runs today vs. what is planned</h2>
+            <div className="grid sm:grid-cols-2 gap-4 text-sm">
               <div className="rounded-md border border-border p-4">
-                <h3 className="text-sm font-medium mb-1">Simulate</h3>
-                <p className="text-xs text-muted-foreground">
-                  Run real CUPS filters against a virtual raster printer, with no
-                  hardware. go-mfp support is planned.
-                </p>
+                <h3 className="font-medium mb-2 text-foreground">Implemented</h3>
+                <ul className="space-y-1.5 text-xs text-muted-foreground list-disc pl-4">
+                  <li>Real <code className="font-mono">cupsfilter</code> execution with pdftopdf and Ghostscript</li>
+                  <li>PWG Raster v3 header verification (page count, duplex, tumble, DPI)</li>
+                  <li>Per-page SSIM, PSNR, changed-pixel counts, and red-overlay diff heatmaps</li>
+                  <li>Automated GitHub Actions runs with regression tracking and issue links</li>
+                </ul>
               </div>
               <div className="rounded-md border border-border p-4">
-                <h3 className="text-sm font-medium mb-1">Evaluate</h3>
-                <p className="text-xs text-muted-foreground">
-                  Compare expected vs actual output with SSIM, PSNR, and pixel-level
-                  difference analysis.
-                </p>
-              </div>
-              <div className="rounded-md border border-border p-4">
-                <h3 className="text-sm font-medium mb-1">Detect</h3>
-                <p className="text-xs text-muted-foreground">
-                  Automatically detect regressions across CUPS versions and printer models
-                  with regression tracking.
-                </p>
+                <h3 className="font-medium mb-2 text-foreground">Planned</h3>
+                <ul className="space-y-1.5 text-xs text-muted-foreground list-disc pl-4">
+                  <li>Upstream <code className="font-mono">OpenPrinting/cups</code> 2.x vs 3.x CI matrix</li>
+                  <li>Full <code className="font-mono">cupsd</code> + <code className="font-mono">ippeveprinter</code> IPP transport testing</li>
+                  <li>Printer Application (PAPPL) and <code className="font-mono">go-mfp</code> simulator backends</li>
+                  <li>Expanded PDF torture corpus (transparency, ICC color, CJK fonts, N-up)</li>
+                </ul>
               </div>
             </div>
           </div>
 
-          <div className="mt-6 rounded-lg border border-border bg-card p-6">
-            <h2 className="text-sm font-semibold mb-3">Conceptual Pipeline</h2>
+          <div className="rounded-lg border border-border bg-card p-6">
+            <h2 className="text-sm font-semibold mb-3">Active Test Pipeline</h2>
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-muted-foreground">
-              {[
-                "Printer Model",
-                "Test Config",
-                "CUPS",
-                "Filter Chain",
-                "Raster Output",
-                                "Image Evaluation",
-                "Pass / Fail",
-                "Regression History",
-                "GitHub Actions",
-              ].map((step, i) => (
+              {PIPELINE_STEPS.map((step, index) => (
                 <span key={step} className="flex items-center gap-2">
                   <span className="px-2 py-1 rounded bg-muted text-foreground">
                     {step}
                   </span>
-                  {i < 7 && <ArrowRight className="h-3 w-3" />}
+                  {index < PIPELINE_STEPS.length - 1 && <ArrowRight className="h-3 w-3" />}
                 </span>
               ))}
             </div>
@@ -130,10 +112,10 @@ export default function LandingPage() {
 
       <footer className="border-t border-border bg-card px-6 py-4">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
-          <p>OpenPrinting PrintLab &middot; Automated testing pipeline</p>
+          <p>Community prototype — not an official OpenPrinting service.</p>
           <div className="flex items-center gap-4">
             <a
-              href="https://github.com/OpenPrinting"
+              href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-foreground transition-colors"
