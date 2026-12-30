@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+import merge_runs
 import run_tests
 
 
@@ -155,6 +156,30 @@ class RegressionTrackingTests(unittest.TestCase):
         regs = run_tests.update_regressions([], [good_b, good_a], bad_a)
         regs = run_tests.update_regressions(regs, [bad_a, good_b, good_a], bad_b)
         self.assertEqual(len(regs), 2)
+
+    def test_skip_verdict_does_not_open_or_resolve_regressions(self):
+        good = self._run("RUN-1", "pass")
+        bad = self._run("RUN-2", "fail", ssim=0.5, psnr=12.0)
+        skipped = self._run("RUN-3", "skip", ssim=None, psnr=None)
+        regs = run_tests.update_regressions([], [good], bad)
+        regs = run_tests.update_regressions(regs, [bad, good], skipped)
+        self.assertEqual(len(regs), 1)
+        self.assertEqual(regs[0]["status"], "open")
+
+    def test_parse_dpi_reads_resolution_option(self):
+        self.assertEqual(run_tests.parse_dpi({"Resolution": "300dpi"}), 300)
+        self.assertEqual(run_tests.parse_dpi({}), 150)
+
+    def test_merge_runs_deduplicates_and_detects_cross_version_regressions(self):
+        good = {**self._run("RUN-1", "pass", cups_version="2.4.7"), "startedAt": "2026-12-29T00:00:00.000Z"}
+        bad = {**self._run("RUN-2", "fail", cups_version="2.5.0", ssim=0.6, psnr=14.0), "startedAt": "2026-12-30T00:00:00.000Z"}
+        kept, dropped, regs, added = merge_runs.merge_runs([good], [good, bad], [])
+        self.assertEqual(added, 1)
+        self.assertEqual(len(kept), 2)
+        self.assertEqual(len(dropped), 0)
+        self.assertEqual(kept[0]["id"], "RUN-2")
+        self.assertEqual(len(regs), 1)
+        self.assertIn("cups (2.4.7 -> 2.5.0)", regs[0]["suspectedComponent"])
 
 
 if __name__ == "__main__":

@@ -25,8 +25,13 @@ MAX_RUNS = 60
 MAX_AFFECTED_PERCENT = 0.1
 PIXEL_TOLERANCE = 16
 HEADER_SIZE = 1796
-DPI = 150
-SUITES = {"smoke": "suite-smoke", "full": "suite-full"}
+DEFAULT_DPI = 150
+SUITES = {
+    "smoke": "suite-smoke",
+    "full": "suite-full",
+    "torture": "suite-torture",
+    "ipp": "suite-ipp",
+}
 DEFAULT_PRINTER_MODEL = "printlab-virtual"
 DEFAULT_SIMULATOR = "sim-cupsfilter"
 
@@ -60,6 +65,13 @@ def load_suite_cases(suite_type):
     case_map = {case["id"]: case for case in read_json("cases.json")}
     ids = suite.get("testCaseIds") or [item["id"] for item in suite.get("testCases", [])]
     return suite, [case_map[case_id] for case_id in ids]
+
+
+def parse_dpi(options):
+    raw = str(options.get("Resolution", f"{DEFAULT_DPI}dpi"))
+    if raw.endswith("dpi") and raw[:-3].isdigit():
+        return int(raw[:-3])
+    return DEFAULT_DPI
 
 
 def read_raster(data):
@@ -116,10 +128,11 @@ def read_raster(data):
     return pages
 
 
-def render(case):
-    options = case.get("options", {})
+def render_cupsfilter(case):
+    options = dict(case.get("options", {}))
+    options.setdefault("PageSize", "A4")
     document = case["document"]
-    command = ["cupsfilter", "-p", str(PPD), "-m", "image/pwg-raster", "-o", "PageSize=A4"]
+    command = ["cupsfilter", "-p", str(PPD), "-m", "image/pwg-raster"]
     for key, value in options.items():
         command += ["-o", f"{key}={value}"]
     command.append(str(ROOT / "tests" / "documents" / document))
@@ -131,7 +144,7 @@ def render(case):
     if process.returncode != 0 or not data:
         raise RuntimeError(f"cupsfilter failed with status {process.returncode}\n{log[-2000:]}")
     display_cmd = " ".join(command[:-1] + [document]).replace(str(ROOT) + os.sep, "")
-    return read_raster(data), display_cmd, log
+    return data, display_cmd, log
 
 
 def stack(pages):
@@ -220,16 +233,11 @@ def infer_color_mode(cases):
     models = {case.get("options", {}).get("ColorModel", "RGB") for case in cases}
     if models == {"Gray"}:
         return "grayscale"
-    if models == {"RGB"}:
-        return "color"
     return "color"
 
 
 def infer_duplex_mode(cases):
-    duplex_flags = {
-        case.get("options", {}).get("Duplex", "None") != "None"
-        for case in cases
-    }
+    duplex_flags = {case.get("options", {}).get("Duplex", "None") != "None" for case in cases}
     if duplex_flags == {True}:
         return "duplex"
     return "simplex"
@@ -252,10 +260,11 @@ def infer_suspected_component(previous_run, current_run):
     return "filter chain or test environment", "https://github.com/OpenPrinting/libcupsfilters"
 
 
-def run_case(run_id, test_case, update_baselines):
+def run_case(run_id, test_case, update_baselines, allow_missing_baselines=False, ipp_printer=None):
     case_id = test_case["id"]
     options = test_case.get("options", {})
     expected_pages = int(test_case["expectedPages"])
+    expected_dpi = parse_dpi(options)
     threshold = float(test_case["threshold"])
     started = time.monotonic()
     result = {
@@ -274,16 +283,33 @@ def run_case(run_id, test_case, update_baselines):
     }
     log = []
     try:
-        pages, command, filter_log = render(test_case)
+        raster_bytes, command, filter_log = render_cupsfilter(test_case)
         log.append(f"> {command}")
         log += [line for line in filter_log.splitlines() if "Running filter" in line]
+        if ipp_printer is not None:
+            raster_bytes, ipp_command, ipp_log = ipp_printer.submit_raster(raster_bytes, case_id, options)
+            log.append(f"> {ipp_command}")
+            log.append(f"IPP: {len(raster_bytes)} bytes round-tripped through ippeveprinter")
+            if ipp_log:
+                log.append(ipp_log[-600:])
+
+        pages = read_raster(raster_bytes)
         baseline = BASELINES / f"{case_id}.png"
         actual = stack(pages)
         if update_baselines:
             baseline.parent.mkdir(parents=True, exist_ok=True)
             actual.save(baseline, optimize=True)
         if not baseline.exists():
-            raise RuntimeError(f"No baseline at tests/baselines/{case_id}.png. Run with --update-baselines and review the image.")
+            message = f"No baseline at tests/baselines/{case_id}.png. Run with --update-baselines and review the image."
+            if allow_missing_baselines:
+                result["verdict"] = "skip"
+                result["failureReasons"] = [message]
+                log.append(f"Skip: {message}")
+                result["executionDuration"] = round(time.monotonic() - started, 2)
+                log.append("Verdict: SKIP")
+                result["logs"] = "\n".join(log)
+                return result
+            raise RuntimeError(message)
 
         public_baseline = RESULTS / "baselines" / f"{case_id}.png"
         public_baseline.parent.mkdir(parents=True, exist_ok=True)
@@ -300,8 +326,8 @@ def run_case(run_id, test_case, update_baselines):
             problems.append(f"Duplex flag in raster header should be {wants_duplex}")
         if any(page["tumble"] != wants_tumble for page in pages):
             problems.append(f"Tumble flag in raster header should be {wants_tumble}")
-        if any(page["resolution"] != (DPI, DPI) and page["resolution"] != (0, 0) for page in pages):
-            problems.append(f"Expected resolution {DPI}x{DPI}, got {pages[0]['resolution']}")
+        if any(page["resolution"] != (expected_dpi, expected_dpi) and page["resolution"] != (0, 0) for page in pages):
+            problems.append(f"Expected resolution {expected_dpi}x{expected_dpi}, got {pages[0]['resolution']}")
 
         baseline_image = Image.open(baseline)
         metrics, delta, shape_problem = compare_pages(pages, baseline_image)
@@ -347,6 +373,9 @@ def update_regressions(regressions, runs, run):
     printer_id = run["printerModelId"]
     simulator_id = run.get("simulatorId")
     for result in run["results"]:
+        verdict = result["verdict"]
+        if verdict == "skip":
+            continue
         case_id = result["testCaseId"]
         open_entry = next(
             (
@@ -358,7 +387,7 @@ def update_regressions(regressions, runs, run):
             ),
             None,
         )
-        if result["verdict"] == "pass":
+        if verdict == "pass":
             if open_entry:
                 open_entry["status"] = "resolved"
                 open_entry["resolvedAt"] = now()
@@ -404,7 +433,8 @@ def format_summary_markdown(run):
     lines = [
         f"## PrintLab Run `{run['id']}`",
         "",
-        f"- **Status:** `{run['status'].upper()}` ({run['passedTests']}/{run['totalTests']} passed)",
+        f"- **Status:** `{run['status'].upper()}` ({run['passedTests']}/{run['totalTests']} passed, {run.get('skippedTests', 0)} skipped)",
+        f"- **Target:** `{run['printerModelId']}` / `{run['simulatorId']}` (`{run['printSystemType']}`)",
         f"- **Suite:** `{run['testSuiteId']}`",
         f"- **CUPS:** `{run['cupsVersion']}` | **cups-filters:** `{run['cupsFiltersVersion']}` | **Ghostscript:** `{run.get('ghostscriptVersion', 'unknown')}`",
         f"- **Duration:** {run['duration']}s",
@@ -423,32 +453,61 @@ def format_summary_markdown(run):
     return "\n".join(lines) + "\n"
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=SUITES, default="full")
-    parser.add_argument("--update-baselines", action="store_true")
-    parser.add_argument("--no-fail-exit", action="store_true")
-    parser.add_argument("--summary-file")
-    arguments = parser.parse_args()
-
+def execute_suite(arguments):
     suite, cases = load_suite_cases(arguments.suite)
+    backend = arguments.backend or ("ipp" if arguments.suite == "ipp" else "cupsfilter")
     run_id = make_run_id()
     started_at = now()
     started = time.monotonic()
-    results = [run_case(run_id, test_case, arguments.update_baselines) for test_case in cases]
+
+    if backend == "ipp":
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        from ipp_backend import IppVirtualPrinter
+        with IppVirtualPrinter() as printer:
+            results = [
+                run_case(
+                    run_id,
+                    test_case,
+                    arguments.update_baselines,
+                    allow_missing_baselines=arguments.allow_missing_baselines,
+                    ipp_printer=printer,
+                )
+                for test_case in cases
+            ]
+        default_model = "generic-ipp-everywhere"
+        default_sim = "sim-ippeveprinter"
+        print_system_type = "driverless-ipp"
+    else:
+        results = [
+            run_case(
+                run_id,
+                test_case,
+                arguments.update_baselines,
+                allow_missing_baselines=arguments.allow_missing_baselines,
+            )
+            for test_case in cases
+        ]
+        default_model = DEFAULT_PRINTER_MODEL
+        default_sim = DEFAULT_SIMULATOR
+        print_system_type = "legacy-ppd"
+
     failed = sum(r["verdict"] == "fail" for r in results)
+    skipped = sum(r["verdict"] == "skip" for r in results)
+    passed = sum(r["verdict"] == "pass" for r in results)
+    dpis = {parse_dpi(case.get("options", {})) for case in cases}
+
     run = {
         "id": run_id,
-        "printerModelId": DEFAULT_PRINTER_MODEL,
-        "simulatorId": DEFAULT_SIMULATOR,
-        "cupsVersion": package_version("cups"),
-        "cupsFiltersVersion": package_version("cups-filters"),
-        "ghostscriptVersion": package_version("ghostscript"),
-        "printSystemType": "legacy-ppd",
+        "printerModelId": arguments.printer_model or default_model,
+        "simulatorId": arguments.simulator_id or default_sim,
+        "cupsVersion": arguments.cups_version or package_version("cups"),
+        "cupsFiltersVersion": arguments.cups_filters_version or package_version("cups-filters"),
+        "ghostscriptVersion": arguments.ghostscript_version or package_version("ghostscript"),
+        "printSystemType": print_system_type,
         "colorMode": infer_color_mode(cases),
         "duplexMode": infer_duplex_mode(cases),
         "orientation": "portrait",
-        "dpi": DPI,
+        "dpi": max(dpis) if dpis else DEFAULT_DPI,
         "documentId": "suite",
         "testSuiteId": suite["id"],
         "status": "failed" if failed else "passed",
@@ -456,30 +515,58 @@ def main():
         "completedAt": now(),
         "duration": round(time.monotonic() - started, 2),
         "totalTests": len(results),
-        "passedTests": len(results) - failed,
+        "passedTests": passed,
         "failedTests": failed,
-        "warningTests": 0,
+        "warningTests": skipped,
+        "skippedTests": skipped,
         "currentTestIndex": len(results),
         "results": results,
     }
+    return run
 
-    runs = read_json("runs.json")
-    regressions = update_regressions(read_json("regressions.json"), runs, run)
-    write_json("regressions.json", regressions)
-    runs.insert(0, run)
-    for old in runs[MAX_RUNS:]:
-        shutil.rmtree(RESULTS / old["id"], ignore_errors=True)
-    write_json("runs.json", runs[:MAX_RUNS])
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--suite", choices=SUITES, default="full")
+    parser.add_argument("--backend", choices=("cupsfilter", "ipp"))
+    parser.add_argument("--update-baselines", action="store_true")
+    parser.add_argument("--allow-missing-baselines", action="store_true")
+    parser.add_argument("--no-fail-exit", action="store_true")
+    parser.add_argument("--no-history", action="store_true")
+    parser.add_argument("--output-json")
+    parser.add_argument("--summary-file")
+    parser.add_argument("--printer-model")
+    parser.add_argument("--simulator-id")
+    parser.add_argument("--cups-version")
+    parser.add_argument("--cups-filters-version")
+    parser.add_argument("--ghostscript-version")
+    arguments = parser.parse_args()
+
+    run = execute_suite(arguments)
+
+    if arguments.output_json:
+        output_path = pathlib.Path(arguments.output_json)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(json.dumps(run, indent=2) + "\n", encoding="utf-8")
+
+    if not arguments.no_history:
+        runs = read_json("runs.json")
+        regressions = update_regressions(read_json("regressions.json"), runs, run)
+        write_json("regressions.json", regressions)
+        runs.insert(0, run)
+        for old in runs[MAX_RUNS:]:
+            shutil.rmtree(RESULTS / old["id"], ignore_errors=True)
+        write_json("runs.json", runs[:MAX_RUNS])
 
     if arguments.summary_file:
         pathlib.Path(arguments.summary_file).write_text(format_summary_markdown(run), encoding="utf-8")
 
-    for result in results:
+    for result in run["results"]:
         print(f"{result['testCaseId']}: {result['verdict']} (SSIM {result['ssim']}, changed {result.get('affectedAreaPercent')}%)")
         if result["verdict"] == "fail":
             print(result["logs"], file=sys.stderr)
-    print(f"{run_id}: {run['passedTests']}/{run['totalTests']} passed")
-    if failed and not arguments.no_fail_exit:
+    print(f"{run['id']}: {run['passedTests']}/{run['totalTests']} passed ({run.get('skippedTests', 0)} skipped)")
+    if run["failedTests"] and not arguments.no_fail_exit:
         sys.exit(1)
 
 

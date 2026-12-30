@@ -8,8 +8,12 @@ on:
       suite:
         description: Test suite
         type: choice
-        options: [full, smoke]
+        options: [full, smoke, torture, ipp]
         default: full
+      bootstrap_baselines:
+        description: Generate candidate baselines for missing cases (artifact only, does not commit to main)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,10 +31,10 @@ jobs:
         with:
           ref: main
 
-      - name: Install CUPS and Ghostscript
+      - name: Install CUPS, IPP tools, and Ghostscript
         run: |
           sudo apt-get update
-          sudo apt-get install -y cups cups-filters ghostscript
+          sudo apt-get install -y cups cups-filters cups-ipp-utils ghostscript
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -44,11 +48,27 @@ jobs:
         id: print_tests
         env:
           SUITE: ${{ inputs.suite || 'full' }}
+          BOOTSTRAP: ${{ inputs.bootstrap_baselines || 'false' }}
           PRINTLAB_BASE_PATH: ${{ vars.BASE_PATH || '/printlab' }}
-        run: python scripts/run_tests.py --suite "$SUITE" --summary-file "$GITHUB_STEP_SUMMARY"
+        run: |
+          EXTRA_ARGS=""
+          if [ "$BOOTSTRAP" = "true" ]; then
+            EXTRA_ARGS="--update-baselines --no-history --no-fail-exit"
+          elif [ "$SUITE" = "torture" ]; then
+            EXTRA_ARGS="--allow-missing-baselines"
+          fi
+          python scripts/run_tests.py --suite "$SUITE" $EXTRA_ARGS --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload candidate baselines
+        if: inputs.bootstrap_baselines == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-baselines-${{ inputs.suite }}-${{ github.run_id }}
+          path: tests/baselines/
+          retention-days: 30
 
       - name: Upload results artifact
-        if: always()
+        if: always() && inputs.bootstrap_baselines != true
         uses: actions/upload-artifact@v4
         with:
           name: printlab-results-${{ github.run_id }}
@@ -59,7 +79,7 @@ jobs:
           retention-days: 30
 
       - name: Commit results
-        if: always() && (steps.print_tests.outcome == 'success' || steps.print_tests.outcome == 'failure')
+        if: always() && inputs.bootstrap_baselines != true && (steps.print_tests.outcome == 'success' || steps.print_tests.outcome == 'failure')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

@@ -19,8 +19,9 @@ export default function RunDetailsClient({
 
   const passed = results.filter((result) => result.verdict === "pass").length;
   const failed = results.filter((result) => result.verdict === "fail").length;
+  const skipped = results.filter((result) => result.verdict === "skip").length;
   const total = results.length || run.totalTests || 1;
-  const completed = passed + failed;
+  const completed = passed + failed + skipped;
   const ssimValues = results
     .map((result) => result.metrics?.ssim)
     .filter((value): value is number => value !== undefined && value !== null);

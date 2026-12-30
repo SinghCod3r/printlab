@@ -47,6 +47,8 @@ export function verdictBg(verdict: string): string {
       return "bg-red-50 text-red-700 border-red-200";
     case "warning":
       return "bg-amber-50 text-amber-700 border-amber-200";
+    case "skip":
+      return "bg-slate-50 text-slate-600 border-slate-200";
     case "running":
       return "bg-blue-50 text-blue-700 border-blue-200";
     default:
@@ -73,6 +75,8 @@ export function statusBg(status: string): string {
     case "investigating":
     case "warning":
       return "bg-amber-50 text-amber-700 border-amber-200";
+    case "skip":
+      return "bg-slate-50 text-slate-600 border-slate-200";
     case "running":
     case "preparing":
     case "printing":

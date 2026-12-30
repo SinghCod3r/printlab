@@ -1,6 +1,6 @@
 *PPD-Adobe: "4.3"
 *FormatVersion: "4.3"
-*FileVersion: "1.0"
+*FileVersion: "2.0"
 *LanguageVersion: English
 *LanguageEncoding: ISOLatin1
 *PCFileName: "PRINTLAB.PPD"
@@ -20,16 +20,22 @@
 *OrderDependency: 10 AnySetup *PageSize
 *DefaultPageSize: A4
 *PageSize A4/A4: "<</PageSize[595 842]>>setpagedevice"
+*PageSize Letter/US Letter: "<</PageSize[612 792]>>setpagedevice"
 *CloseUI: *PageSize
+
 *OpenUI *PageRegion: PickOne
 *OrderDependency: 10 AnySetup *PageRegion
 *DefaultPageRegion: A4
 *PageRegion A4/A4: "<</PageSize[595 842]>>setpagedevice"
+*PageRegion Letter/US Letter: "<</PageSize[612 792]>>setpagedevice"
 *CloseUI: *PageRegion
+
 *DefaultImageableArea: A4
 *ImageableArea A4/A4: "12 12 583 830"
+*ImageableArea Letter/US Letter: "12 12 600 780"
 *DefaultPaperDimension: A4
 *PaperDimension A4/A4: "595 842"
+*PaperDimension Letter/US Letter: "612 792"
 
 *OpenUI *ColorModel: PickOne
 *OrderDependency: 10 AnySetup *ColorModel
@@ -42,11 +48,13 @@
 *OrderDependency: 10 AnySetup *Resolution
 *DefaultResolution: 150dpi
 *Resolution 150dpi/150 DPI: "<</HWResolution[150 150]>>setpagedevice"
+*Resolution 300dpi/300 DPI: "<</HWResolution[300 300]>>setpagedevice"
 *CloseUI: *Resolution
 
 *OpenUI *Duplex: PickOne
 *OrderDependency: 10 AnySetup *Duplex
 *DefaultDuplex: None
-*Duplex None/Off: "<</Duplex false>>setpagedevice"
+*Duplex None/Off: "<</Duplex false/Tumble false>>setpagedevice"
 *Duplex DuplexNoTumble/Long Edge: "<</Duplex true/Tumble false>>setpagedevice"
+*Duplex DuplexTumble/Short Edge: "<</Duplex true/Tumble true>>setpagedevice"
 *CloseUI: *Duplex

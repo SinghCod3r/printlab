@@ -10,15 +10,18 @@
 - [x] Non-zero CI exit code on failures with dashboard publishing of failing runs
 - [x] Unit tests (`tests/unit/test_run_tests.py`) and PR CI workflow (`.github/workflows/ci.yml`)
 
-## Phase 2: Real Signal & Protocol Coverage (Next)
-- [ ] Build matrix testing upstream `OpenPrinting/cups` (2.4.x / 2.5.x / 3.x) and `libcupsfilters`
-- [ ] Full `cupsd` + `ippeveprinter` IPP transport queue testing
-- [ ] Expand PDF corpus (transparency, ICC/CMYK color, CJK/Unicode fonts, mixed sizes, short-edge duplex, N-up)
-- [ ] Integrate `go-mfp` / PAPPL printer applications as test targets
-- [ ] Store run history and PNG artifacts outside `main` git commits (e.g., release assets or dedicated data branch)
+## Phase 2: Real Signal & Protocol Coverage (Completed)
+- [x] Deterministic PDF 1.4 torture corpus (`scripts/generate_documents.py` + 6 new PDFs: short-edge duplex, landscape, US Letter, alpha transparency + Multiply/Screen blend modes, hairline vectors + axial gradient, 4-page ordering)
+- [x] Expanded PPD (`tests/printlab.ppd`) supporting `Letter`, `DuplexTumble`, and `300dpi`
+- [x] Rootless IPP Everywhere driverless runner (`scripts/ipp_backend.py`) using `ippeveprinter` + `ipptool` with payload round-trip verification
+- [x] Upstream CUPS matrix workflow (`.github/workflows/upstream-matrix.yml`) testing distro `2.4.x`, `OpenPrinting/cups` `2.4.x`, and experimental `master` in parallel
+- [x] Race-free matrix result merger (`scripts/merge_runs.py`) and baseline bootstrap mode (`bootstrap_baselines` input on `run-tests.yml`)
+- [x] Corpus and IPP unit tests (`tests/unit/test_documents.py`, `tests/unit/test_ipp_backend.py`)
 
-## Phase 3: Upstream OpenPrinting CI Integration
-- [ ] Trigger PrintLab runs on PRs to `OpenPrinting/cups` and `OpenPrinting/libcupsfilters`
-- [ ] Post SSIM deltas and diff heatmap links directly as PR comments
-- [ ] Automated scheduled refresh of `data/pipelines.json` and `data/projects.json`
-- [ ] PR-based baseline update workflow with side-by-side approval
+## Phase 3: Upstream OpenPrinting Integration (Next)
+- [ ] Bootstrap and approve baselines for `suite-torture` via `run-tests.yml` (`bootstrap_baselines: true`)
+- [ ] Full `cupsd` + `lpadmin -m everywhere` queue submission alongside rootless `ipptool`
+- [ ] ICC/CMYK color management and CJK/Unicode font stress PDFs
+- [ ] Integrate `go-mfp` / PAPPL printer applications as test targets
+- [ ] Trigger PrintLab runs on PRs to `OpenPrinting/cups` and `OpenPrinting/libcupsfilters` with PR comment summaries
+- [ ] Store run history and PNG artifacts outside `main` git commits

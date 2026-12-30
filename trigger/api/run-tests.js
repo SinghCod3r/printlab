@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://singhcod3r.github.io";
 const GITHUB_REPO = process.env.GITHUB_REPO || "SinghCod3r/printlab";
 const DISPATCH_URL = `https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/run-tests.yml/dispatches`;
-const SUITES = ["smoke", "full"];
+const SUITES = ["smoke", "full", "torture", "ipp"];
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_ATTEMPTS = 8;
 const attemptsByIp = new Map();
