@@ -2,40 +2,62 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
 import {
-  LayoutDashboard,
-  Play,
-  FlaskConical,
-  GitCompareArrows,
   AlertTriangle,
-  Printer,
   FolderOpen,
-  Network,
-  TestTubes,
   GitBranch,
+  GitCompareArrows,
   Layers,
+  LayoutDashboard,
   Menu,
+  Network,
+  Play,
+  Printer,
+  TestTubes,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { withBasePath } from "@/lib/config";
+import { cn, formatShortDate } from "@/lib/utils";
+
+export interface LatestRunSummary {
+  id: string;
+  status: string;
+  passedTests: number;
+  totalTests: number;
+  startedAt: string;
+}
 
 const navItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/runs/new", label: "New Test Run", icon: Play },
+  { href: "/runs", label: "Test Runs", icon: GitBranch },
   { href: "/tests", label: "Test Suites", icon: TestTubes },
   { href: "/regressions", label: "Regressions", icon: AlertTriangle },
   { href: "/compare", label: "Compare", icon: GitCompareArrows },
-  { href: "/batch", label: "Batch Testing", icon: Layers },
+  { href: "/batch", label: "Version Matrix", icon: Layers },
   { href: "/simulators", label: "Simulators", icon: Printer },
   { href: "/projects", label: "Projects", icon: FolderOpen },
   { href: "/architecture", label: "Architecture", icon: Network },
-  { href: "/ci", label: "CI Pipelines", icon: GitBranch },
+  { href: "/ci", label: "Upstream CI", icon: GitBranch },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  latestRun,
+}: {
+  children: React.ReactNode;
+  latestRun: LatestRunSummary | null;
+}) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const badgeClass =
+    latestRun?.status === "failed"
+      ? "border-red-200 bg-red-50 text-red-700"
+      : latestRun?.status === "passed"
+        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : "border-border bg-muted text-muted-foreground";
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -45,17 +67,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex items-center gap-2 px-4 py-4 border-b border-border">
-          <img src="/printlab/logo.png" className="h-5 w-5 object-contain" />
+        <div className="flex items-center gap-2.5 px-4 py-4 border-b border-border">
+          <img src={withBasePath("/logo.png")} alt="PrintLab" className="h-5 w-5 object-contain" />
           <Link href="/" className="font-semibold text-sm tracking-tight">
-            OpenPrinting PrintLab
+            PrintLab
           </Link>
         </div>
-        <nav className="flex-1 overflow-y-auto py-2 px-2" aria-label="Main navigation">
+        <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-0.5" aria-label="Main navigation">
           {navItems.map((item) => {
             const isActive =
-              item.href === "/"
-                ? pathname === "/"
+              item.href === "/runs"
+                ? pathname === "/runs" || (pathname.startsWith("/runs/") && !pathname.startsWith("/runs/new"))
                 : pathname.startsWith(item.href);
             return (
               <Link
@@ -75,8 +97,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="border-t border-border px-4 py-3 flex items-center justify-center">
-          <img src="/printlab/logo.png" alt="PrintLab Logo" className="h-10 w-10 opacity-50 grayscale object-contain" />
+        <div className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+          OpenPrinting community tool
         </div>
       </aside>
 
@@ -98,10 +120,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <div className="flex-1" />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-[11px] font-medium text-green-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-            Live Platform
-          </span>
+          {latestRun ? (
+            <Link
+              href={`/runs/${latestRun.id}`}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-xs font-medium hover:opacity-90 transition-opacity",
+                badgeClass
+              )}
+            >
+              <span>
+                Latest: {latestRun.passedTests}/{latestRun.totalTests} passed
+              </span>
+              <span className="opacity-75">{formatShortDate(latestRun.startedAt)}</span>
+            </Link>
+          ) : (
+            <span className="text-xs text-muted-foreground">No runs recorded</span>
+          )}
         </header>
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">{children}</main>
       </div>

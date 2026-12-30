@@ -41,16 +41,34 @@ jobs:
         run: pip install -r tests/requirements.txt
 
       - name: Run print tests
+        id: print_tests
         env:
           SUITE: ${{ inputs.suite || 'full' }}
-        run: python scripts/run_tests.py --suite "$SUITE"
+          PRINTLAB_BASE_PATH: ${{ vars.BASE_PATH || '/printlab' }}
+        run: python scripts/run_tests.py --suite "$SUITE" --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: printlab-results-${{ github.run_id }}
+          path: |
+            data/runs.json
+            data/regressions.json
+            public/results/
+          retention-days: 30
 
       - name: Commit results
+        if: always() && (steps.print_tests.outcome == 'success' || steps.print_tests.outcome == 'failure')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ public/results/
+          git add data/runs.json data/regressions.json public/results/
           if ! git diff --staged --quiet; then
             git commit -m "chore: record print test results"
-            git push
+            for attempt in 1 2 3; do
+              git pull --rebase --autostash origin main && git push origin main && exit 0
+              sleep 2
+            done
+            exit 1
           fi

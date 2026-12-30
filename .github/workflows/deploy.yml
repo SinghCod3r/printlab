@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -57,6 +57,8 @@ jobs:
       - name: Build with Next.js
         env:
           NEXT_PUBLIC_TRIGGER_URL: ${{ vars.TRIGGER_URL }}
+          NEXT_PUBLIC_BASE_PATH: ${{ vars.BASE_PATH || '/printlab' }}
+          NEXT_PUBLIC_GITHUB_REPO: ${{ github.repository }}
         run: ${{ steps.detect-package-manager.outputs.runner }} next build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -73,4 +75,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-

@@ -3,50 +3,16 @@
     "id": "suite-smoke",
     "name": "Smoke Test",
     "type": "smoke",
-    "description": "Basic functionality validation",
+    "description": "Fast single-page grayscale sanity check through the CUPS filter chain",
     "estimatedDuration": 45,
-    "testCases": [
-      {
-        "id": "tc-basic-print",
-        "name": "Basic Print",
-        "category": "basic",
-        "requirements": "printer",
-        "expectedResult": "Clean output",
-        "threshold": 0.95
-      }
-    ]
+    "testCaseIds": ["tc-basic-print"]
   },
   {
     "id": "suite-full",
     "name": "Full Capability Test",
     "type": "full",
-    "description": "Comprehensive hardware validation",
-    "estimatedDuration": 180,
-    "testCases": [
-      {
-        "id": "tc-basic-print",
-        "name": "Basic Print",
-        "category": "basic",
-        "requirements": "printer",
-        "expectedResult": "Clean output",
-        "threshold": 0.95
-      },
-      {
-        "id": "tc-color",
-        "name": "Color Accuracy",
-        "category": "color",
-        "requirements": "color",
-        "expectedResult": "Matches the approved baseline",
-        "threshold": 0.9
-      },
-      {
-        "id": "tc-duplex",
-        "name": "Duplex Printing",
-        "category": "duplex",
-        "requirements": "duplex",
-        "expectedResult": "Two pages with the duplex flag set",
-        "threshold": 0.95
-      }
-    ]
+    "description": "Grayscale, RGB color, and two-page duplex verification through cupsfilter",
+    "estimatedDuration": 120,
+    "testCaseIds": ["tc-basic-print", "tc-color", "tc-duplex"]
   }
 ]

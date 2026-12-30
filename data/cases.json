@@ -3,24 +3,40 @@
     "id": "tc-basic-print",
     "name": "Basic Print",
     "category": "basic",
-    "requirements": "printer",
-    "expectedResult": "Clean output",
-    "threshold": 0.95
+    "requirements": ["printer"],
+    "expectedResult": "Single grayscale A4 page matching the approved baseline",
+    "threshold": 0.95,
+    "document": "basic.pdf",
+    "options": {
+      "ColorModel": "Gray"
+    },
+    "expectedPages": 1
   },
   {
     "id": "tc-color",
     "name": "Color Accuracy",
     "category": "color",
-    "requirements": "color",
-    "expectedResult": "Matches the approved baseline",
-    "threshold": 0.9
+    "requirements": ["color"],
+    "expectedResult": "Single RGB A4 page matching the approved baseline",
+    "threshold": 0.9,
+    "document": "color.pdf",
+    "options": {
+      "ColorModel": "RGB"
+    },
+    "expectedPages": 1
   },
   {
     "id": "tc-duplex",
     "name": "Duplex Printing",
     "category": "duplex",
-    "requirements": "duplex",
-    "expectedResult": "Two pages with the duplex flag set",
-    "threshold": 0.95
+    "requirements": ["duplex"],
+    "expectedResult": "Two grayscale A4 pages with Duplex enabled and Tumble disabled",
+    "threshold": 0.95,
+    "document": "duplex.pdf",
+    "options": {
+      "ColorModel": "Gray",
+      "Duplex": "DuplexNoTumble"
+    },
+    "expectedPages": 2
   }
 ]

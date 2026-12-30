@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export function Badge({
   children,
@@ -11,7 +11,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center rounded-full border border-border px-2 py-0.5 text-xs font-medium",
         className
       )}
     >
@@ -83,7 +83,7 @@ export function ProgressBar({
       </div>
       <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
         <div
-          className="h-full rounded-full bg-accent transition-all duration-500"
+          className="h-full rounded-full bg-accent transition-all duration-300"
           style={{ width: `${pct}%` }}
           role="progressbar"
           aria-valuenow={value}
@@ -103,20 +103,12 @@ export function EmptyState({
   description: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
+    <div className="flex flex-col items-center justify-center py-14 text-center">
       <p className="text-sm font-medium text-foreground">{title}</p>
-      <p className="mt-1 text-sm text-muted-foreground max-w-sm">
+      <p className="mt-1 text-sm text-muted-foreground max-w-md">
         {description}
       </p>
     </div>
-  );
-}
-
-export function DemoBadge() {
-  return (
-    <Badge className="border-amber-200 bg-amber-50 text-amber-700 text-[10px]">
-      Demo
-    </Badge>
   );
 }
 
@@ -130,14 +122,14 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between mb-6">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
         {description && (
           <p className="text-sm text-muted-foreground mt-0.5">{description}</p>
         )}
       </div>
-      {actions && <div className="flex items-center gap-2 mt-2 sm:mt-0">{actions}</div>}
+      {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
 }

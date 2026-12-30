@@ -1,27 +1,37 @@
 # PrintLab Data Model
 
-The data layer uses strict TypeScript interfaces defined in `src/lib/types.ts`.
+All entities are defined in `src/lib/types.ts` and persisted as JSON in `data/`.
 
 ## Core Entities
 
-### PrinterModel & Simulator
-Represents the target hardware or virtual simulator. `PrinterModel` defines capabilities (DPI, Color, Duplex), while `Simulator` represents the actual virtual instance running in the test infrastructure (backed by `go-mfp`).
+### Simulator (`data/simulators.json`)
+A configured virtual print target (currently `sim-cupsfilter`, backed by `cupsfilter` with `tests/printlab.ppd`).
 
-### CUPSVersion
-The specific build of the print system being tested. Crucial for detecting regressions between `2.4.x`, `2.5.x`, and future `3.x` branches.
+### TestCase (`data/cases.json`)
+Single source of truth for both the dashboard and `scripts/run_tests.py`:
+- `id`, `name`, `category`, `requirements`, `expectedResult`, `threshold`
+- `document`: filename under `tests/documents/`
+- `options`: CUPS `-o key=value` flags (e.g., `ColorModel`, `Duplex`)
+- `expectedPages`: expected page count in the raster stream
 
-### TestSuite & TestCase
-A `TestCase` is a single verification (e.g. "Duplex Long Edge"). A `TestSuite` is a logical grouping (e.g. "Smoke Test", "Full Capability").
+### TestSuite (`data/suites.json`)
+Logical group referencing `testCaseIds` from `data/cases.json`.
 
-### TestRun & TestResult
-The orchestration outputs. A `TestRun` groups the overall execution. It contains multiple `TestResult` objects, one for each `TestCase`. `TestResult` contains the `ImageMetrics`.
+### TestRun & TestResult (`data/runs.json`)
+A `TestRun` records target metadata (`printerModelId`, `simulatorId`, `cupsVersion`, `cupsFiltersVersion`, `ghostscriptVersion`, `printSystemType`, `dpi`, `testSuiteId`, status, duration) and its `results`.
 
-### ImageMetrics
-The core of the visual regression system:
-- `ssim`: Structural Similarity Index (1.0 = perfect match)
-- `psnr`: Peak Signal-to-Noise Ratio 
-- `pixelDifference`: Absolute number of differing pixels
-- `affectedAreaPercent`: Percentage of the document area affected by differences.
+Each `TestResult` stores:
+- Overall worst-page metrics (`ssim`, `psnr`, `pixelDifference`, `affectedAreaPercent`, `threshold`)
+- Optional `pages` array with per-page metrics
+- Optional `failureReasons` list
+- `expectedImageUrl`, `actualImageUrl`, `differenceImageUrl`
+- `logs` and `executionDuration`
 
-### Regression
-Created when a `TestCase` that previously yielded a `pass` on a prior `CUPSVersion` yields a `fail` on a newer `CUPSVersion` for the same `PrinterModel`.
+### Regression (`data/regressions.json`)
+Created automatically when a `TestCase` that previously passed fails on the same `(printerModelId, simulatorId)` target. Automatically resolved when it passes again, and records `suspectedComponent` / `relatedRepository` when package versions changed.
+
+### OpenPrintingProject (`data/projects.json`)
+Repository catalog with `id`, `name`, `slug`, `description`, `url`, `language`, `role`, `architectureLayer`, and GitHub metadata.
+
+### CIPipeline (`data/pipelines.json`)
+Upstream GitHub Actions run snapshot. Run URLs are resolved against `data/projects.json` so non-`OpenPrinting` repos (such as `michaelrsweet/pappl`) link accurately.
