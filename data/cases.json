@@ -8,7 +8,9 @@
     "threshold": 0.95,
     "document": "basic.pdf",
     "options": {
-      "ColorModel": "Gray"
+      "PageSize": "A4",
+      "ColorModel": "Gray",
+      "Resolution": "150dpi"
     },
     "expectedPages": 1
   },
@@ -21,22 +23,148 @@
     "threshold": 0.9,
     "document": "color.pdf",
     "options": {
-      "ColorModel": "RGB"
+      "PageSize": "A4",
+      "ColorModel": "RGB",
+      "Resolution": "150dpi"
     },
     "expectedPages": 1
   },
   {
     "id": "tc-duplex",
-    "name": "Duplex Printing",
+    "name": "Duplex Long Edge",
     "category": "duplex",
     "requirements": ["duplex"],
     "expectedResult": "Two grayscale A4 pages with Duplex enabled and Tumble disabled",
     "threshold": 0.95,
     "document": "duplex.pdf",
     "options": {
+      "PageSize": "A4",
       "ColorModel": "Gray",
+      "Resolution": "150dpi",
       "Duplex": "DuplexNoTumble"
     },
     "expectedPages": 2
+  },
+  {
+    "id": "tc-duplex-tumble",
+    "name": "Duplex Short Edge",
+    "category": "duplex",
+    "requirements": ["duplex", "tumble"],
+    "expectedResult": "Two grayscale A4 pages with Duplex and Tumble flags enabled",
+    "threshold": 0.95,
+    "document": "duplex-tumble.pdf",
+    "options": {
+      "PageSize": "A4",
+      "ColorModel": "Gray",
+      "Resolution": "150dpi",
+      "Duplex": "DuplexTumble"
+    },
+    "expectedPages": 2
+  },
+  {
+    "id": "tc-landscape",
+    "name": "Landscape Orientation",
+    "category": "layout",
+    "requirements": ["printer"],
+    "expectedResult": "Landscape A4 PDF preserves orientation and asymmetric layout without clipping",
+    "threshold": 0.95,
+    "document": "landscape.pdf",
+    "options": {
+      "PageSize": "A4",
+      "ColorModel": "RGB",
+      "Resolution": "150dpi"
+    },
+    "expectedPages": 1
+  },
+  {
+    "id": "tc-letter",
+    "name": "US Letter Paper Size",
+    "category": "layout",
+    "requirements": ["Letter"],
+    "expectedResult": "US Letter registration border renders unclipped at 612x792 pt",
+    "threshold": 0.95,
+    "document": "letter.pdf",
+    "options": {
+      "PageSize": "Letter",
+      "ColorModel": "Gray",
+      "Resolution": "150dpi"
+    },
+    "expectedPages": 1
+  },
+  {
+    "id": "tc-transparency",
+    "name": "Alpha Transparency & Blend Modes",
+    "category": "color",
+    "requirements": ["color"],
+    "expectedResult": "PDF 1.4 ExtGState alpha and Multiply/Screen blend modes flatten accurately",
+    "threshold": 0.92,
+    "document": "transparency.pdf",
+    "options": {
+      "PageSize": "A4",
+      "ColorModel": "RGB",
+      "Resolution": "150dpi"
+    },
+    "expectedPages": 1
+  },
+  {
+    "id": "tc-vectors-gradients",
+    "name": "Hairline Vectors & Axial Gradient",
+    "category": "graphics",
+    "requirements": ["color"],
+    "expectedResult": "Thin strokes (0.25-2pt), dashed lines, Bezier curves, and shading render cleanly",
+    "threshold": 0.92,
+    "document": "vectors-gradients.pdf",
+    "options": {
+      "PageSize": "A4",
+      "ColorModel": "RGB",
+      "Resolution": "150dpi"
+    },
+    "expectedPages": 1
+  },
+  {
+    "id": "tc-multipage-order",
+    "name": "Multi-Page Ordering",
+    "category": "layout",
+    "requirements": ["printer"],
+    "expectedResult": "Four distinct pages preserve exact order and per-page visual fidelity",
+    "threshold": 0.95,
+    "document": "multipage-order.pdf",
+    "options": {
+      "PageSize": "A4",
+      "ColorModel": "Gray",
+      "Resolution": "150dpi"
+    },
+    "expectedPages": 4
+  },
+  {
+    "id": "tc-nup-2up",
+    "name": "2-Up Imposition",
+    "category": "layout",
+    "requirements": ["printer"],
+    "expectedResult": "Four input pages imposed into two landscape-paired sheets via pdftopdf",
+    "threshold": 0.92,
+    "document": "multipage-order.pdf",
+    "options": {
+      "PageSize": "A4",
+      "ColorModel": "Gray",
+      "Resolution": "150dpi",
+      "number-up": "2"
+    },
+    "expectedPages": 2
+  },
+  {
+    "id": "tc-dpi-300",
+    "name": "300 DPI Rasterization",
+    "category": "graphics",
+    "requirements": ["color", "300dpi"],
+    "expectedResult": "Vectors and shading rasterize cleanly at 300x300 HWResolution",
+    "threshold": 0.92,
+    "document": "vectors-gradients.pdf",
+    "options": {
+      "PageSize": "A4",
+      "ColorModel": "RGB",
+      "Resolution": "300dpi"
+    },
+    "expectedPages": 1
   }
 ]

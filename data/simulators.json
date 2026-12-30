@@ -2,10 +2,19 @@
   {
     "id": "sim-cupsfilter",
     "printerModelId": "printlab-virtual",
-    "name": "CUPS filter chain (virtual 150 DPI raster)",
+    "name": "CUPS filter chain (virtual PPD raster)",
     "status": "online",
-    "capabilities": "color,duplex,150dpi,A4",
+    "capabilities": ["color", "grayscale", "duplex", "tumble", "150dpi", "300dpi", "A4", "Letter"],
     "repository": "https://github.com/OpenPrinting/libcupsfilters",
-    "lastUpdate": "2026-12-26T00:00:00.000Z"
+    "lastUpdate": "2026-12-30T00:00:00.000Z"
+  },
+  {
+    "id": "sim-ippeveprinter",
+    "printerModelId": "generic-ipp-everywhere",
+    "name": "IPP Everywhere virtual printer (ippeveprinter)",
+    "status": "online",
+    "capabilities": ["ipp", "color", "grayscale", "duplex", "tumble", "150dpi", "300dpi", "A4", "Letter"],
+    "repository": "https://github.com/OpenPrinting/cups",
+    "lastUpdate": "2026-12-30T00:00:00.000Z"
   }
 ]

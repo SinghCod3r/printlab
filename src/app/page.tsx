@@ -76,19 +76,19 @@ export default function LandingPage() {
               <div className="rounded-md border border-border p-4">
                 <h3 className="font-medium mb-2 text-foreground">Implemented</h3>
                 <ul className="space-y-1.5 text-xs text-muted-foreground list-disc pl-4">
-                  <li>Real <code className="font-mono">cupsfilter</code> execution with pdftopdf and Ghostscript</li>
-                  <li>PWG Raster v3 header verification (page count, duplex, tumble, DPI)</li>
-                  <li>Per-page SSIM, PSNR, changed-pixel counts, and red-overlay diff heatmaps</li>
-                  <li>Automated GitHub Actions runs with regression tracking and issue links</li>
+                  <li><code className="font-mono">cupsfilter</code> and rootless <code className="font-mono">ippeveprinter</code> + <code className="font-mono">ipptool</code> runners</li>
+                  <li>11 test cases including transparency, gradients, short-edge duplex, US Letter, landscape, 4-page order, 2-up, and 300 DPI</li>
+                  <li>Per-page SSIM/PSNR, header assertions, and red-overlay diff heatmaps</li>
+                  <li>Upstream <code className="font-mono">OpenPrinting/cups</code> matrix workflow and regression tracking</li>
                 </ul>
               </div>
               <div className="rounded-md border border-border p-4">
                 <h3 className="font-medium mb-2 text-foreground">Planned</h3>
                 <ul className="space-y-1.5 text-xs text-muted-foreground list-disc pl-4">
-                  <li>Upstream <code className="font-mono">OpenPrinting/cups</code> 2.x vs 3.x CI matrix</li>
-                  <li>Full <code className="font-mono">cupsd</code> + <code className="font-mono">ippeveprinter</code> IPP transport testing</li>
+                  <li>Full <code className="font-mono">cupsd</code> + <code className="font-mono">lpadmin -m everywhere</code> queue submission</li>
                   <li>Printer Application (PAPPL) and <code className="font-mono">go-mfp</code> simulator backends</li>
-                  <li>Expanded PDF torture corpus (transparency, ICC color, CJK fonts, N-up)</li>
+                  <li>ICC/CMYK color management and CJK/Unicode font stress PDFs</li>
+                  <li>External artifact storage and upstream PR comment bot</li>
                 </ul>
               </div>
             </div>

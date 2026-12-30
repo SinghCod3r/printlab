@@ -8,6 +8,7 @@ interface MatrixRow {
   key: string;
   printerModelId: string;
   simulatorId: string;
+  printSystemType: string;
   cupsVersion: string;
   cupsFiltersVersion: string;
   testSuiteId: string;
@@ -25,6 +26,7 @@ export default async function BatchPage() {
     const key = [
       run.config.printerModelId,
       run.config.simulatorId,
+      run.config.printSystemType,
       run.config.cupsVersionId,
       run.config.cupsFiltersVersion ?? "unknown",
       run.config.testSuiteId,
@@ -47,6 +49,7 @@ export default async function BatchPage() {
       key,
       printerModelId: latestRun.config.printerModelId,
       simulatorId: latestRun.config.simulatorId,
+      printSystemType: latestRun.config.printSystemType,
       cupsVersion: latestRun.config.cupsVersionId,
       cupsFiltersVersion: latestRun.config.cupsFiltersVersion ?? "unknown",
       testSuiteId: latestRun.config.testSuiteId,
@@ -76,6 +79,7 @@ export default async function BatchPage() {
               <thead className="text-xs uppercase bg-muted/50 text-muted-foreground border-b border-border">
                 <tr>
                   <th className="px-4 py-3 font-medium">Target / Simulator</th>
+                  <th className="px-4 py-3 font-medium">Backend</th>
                   <th className="px-4 py-3 font-medium">CUPS</th>
                   <th className="px-4 py-3 font-medium">cups-filters</th>
                   <th className="px-4 py-3 font-medium">Suite</th>
@@ -91,6 +95,11 @@ export default async function BatchPage() {
                     <td className="px-4 py-3">
                       <div className="font-medium font-mono text-xs">{row.printerModelId}</div>
                       <div className="text-xs text-muted-foreground">{row.simulatorId}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge className="bg-muted text-muted-foreground border-border text-[10px]">
+                        {row.printSystemType}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs">{row.cupsVersion}</td>
                     <td className="px-4 py-3 font-mono text-xs">{row.cupsFiltersVersion}</td>

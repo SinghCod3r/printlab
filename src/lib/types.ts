@@ -10,7 +10,7 @@ export type TestStatus =
   | "passed"
   | "running";
 
-export type TestVerdict = "pass" | "fail" | "warning" | "pending" | "running";
+export type TestVerdict = "pass" | "fail" | "warning" | "skip" | "pending" | "running";
 
 export type ColorMode = "color" | "monochrome" | "grayscale";
 

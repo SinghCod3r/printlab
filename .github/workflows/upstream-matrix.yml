@@ -1,0 +1,179 @@
+name: Upstream CUPS Matrix
+
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Test suite
+        type: choice
+        options: [full, ipp, smoke]
+        default: full
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-matrix
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: distro-2.4
+            source: distro
+            ref: distro
+            printer_model: ubuntu-24.04-cups
+            experimental: false
+          - id: upstream-cups-2.4.x
+            source: upstream
+            ref: 2.4.x
+            printer_model: upstream-cups-2.4.x
+            experimental: false
+          - id: upstream-cups-master
+            source: upstream
+            ref: master
+            printer_model: upstream-cups-master
+            experimental: true
+
+    steps:
+      - name: Checkout PrintLab
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install runtime packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cups cups-filters cups-ipp-utils ghostscript
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: pip install -r tests/requirements.txt
+
+      - name: Checkout upstream CUPS
+        if: matrix.source == 'upstream'
+        uses: actions/checkout@v4
+        with:
+          repository: OpenPrinting/cups
+          ref: ${{ matrix.ref }}
+          path: .upstream/cups
+
+      - name: Build upstream CUPS
+        if: matrix.source == 'upstream'
+        id: build_cups
+        run: |
+          sudo apt-get install -y build-essential autoconf pkg-config zlib1g-dev libavahi-client-dev libgnutls28-dev libusb-1.0-0-dev
+          PREFIX="$RUNNER_TEMP/cups-${{ matrix.id }}"
+          mkdir -p "$PREFIX"
+          cd .upstream/cups
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          ./configure \
+            --prefix="$PREFIX" \
+            --sysconfdir="$PREFIX/etc" \
+            --localstatedir="$PREFIX/var" \
+            --disable-pam \
+            --disable-systemd \
+            --with-cups-user="$(id -un)" \
+            --with-cups-group="$(id -gn)"
+          make -j"$(nproc)"
+          make install-libs install-exec install-headers
+          VERSION=$("$PREFIX/bin/cups-config" --version 2>/dev/null || echo "${{ matrix.ref }}")
+          echo "cups_version=${VERSION}+${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "prefix=$PREFIX" >> "$GITHUB_OUTPUT"
+
+      - name: Run matrix target
+        env:
+          SUITE: ${{ inputs.suite || 'full' }}
+          PRINTLAB_BASE_PATH: ${{ vars.BASE_PATH || '/printlab' }}
+        run: |
+          mkdir -p matrix-out
+          EXTRA_ARGS=""
+          if [ "${{ matrix.source }}" = "upstream" ]; then
+            PREFIX="${{ steps.build_cups.outputs.prefix }}"
+            export PATH="$PREFIX/bin:$PREFIX/sbin:$PATH"
+            export LD_LIBRARY_PATH="$PREFIX/lib:${LD_LIBRARY_PATH:-}"
+            export CUPS_SERVERBIN="/usr/lib/cups"
+            export CUPS_DATADIR="/usr/share/cups"
+            EXTRA_ARGS="--cups-version ${{ steps.build_cups.outputs.cups_version }}"
+          fi
+          python scripts/run_tests.py \
+            --suite "$SUITE" \
+            --printer-model "${{ matrix.printer_model }}" \
+            --no-history \
+            --output-json "matrix-out/${{ matrix.id }}.json" \
+            --summary-file "$GITHUB_STEP_SUMMARY" \
+            $EXTRA_ARGS
+
+      - name: Upload target results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-${{ matrix.id }}
+          path: |
+            matrix-out/
+            public/results/
+          retention-days: 14
+
+  publish:
+    if: always()
+    needs: matrix
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout PrintLab
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: pip install -r tests/requirements.txt
+
+      - name: Download matrix artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: matrix-*
+          path: downloaded-matrix
+
+      - name: Merge matrix runs
+        run: |
+          RUN_FILES=$(find downloaded-matrix -path '*/matrix-out/*.json' | sort)
+          if [ -z "$RUN_FILES" ]; then
+            echo "No matrix result files found."
+            exit 0
+          fi
+          find downloaded-matrix -path '*/public/results/*' -type f | while read -r src; do
+            rel="${src#*public/results/}"
+            dest="public/results/$rel"
+            mkdir -p "$(dirname "$dest")"
+            cp "$src" "$dest"
+          done
+          python scripts/merge_runs.py $RUN_FILES
+
+      - name: Commit merged matrix results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/runs.json data/regressions.json public/results/
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: record upstream CUPS matrix results"
+            for attempt in 1 2 3; do
+              git pull --rebase --autostash origin main && git push origin main && exit 0
+              sleep 2
+            done
+            exit 1
+          fi

@@ -9,9 +9,34 @@
   },
   {
     "id": "suite-full",
-    "name": "Full Capability Test",
+    "name": "Core Regression Suite",
     "type": "full",
-    "description": "Grayscale, RGB color, and two-page duplex verification through cupsfilter",
+    "description": "Core grayscale, RGB color, and long-edge duplex baseline verification",
+    "estimatedDuration": 90,
+    "testCaseIds": ["tc-basic-print", "tc-color", "tc-duplex"]
+  },
+  {
+    "id": "suite-torture",
+    "name": "Torture Corpus",
+    "type": "regression",
+    "description": "Transparency, blend modes, hairlines, gradients, short-edge duplex, US Letter, landscape, 4-page order, 2-up imposition, and 300 DPI",
+    "estimatedDuration": 180,
+    "testCaseIds": [
+      "tc-duplex-tumble",
+      "tc-landscape",
+      "tc-letter",
+      "tc-transparency",
+      "tc-vectors-gradients",
+      "tc-multipage-order",
+      "tc-nup-2up",
+      "tc-dpi-300"
+    ]
+  },
+  {
+    "id": "suite-ipp",
+    "name": "IPP Everywhere Core",
+    "type": "custom",
+    "description": "Driverless IPP protocol conformance and PWG Raster submission against ippeveprinter",
     "estimatedDuration": 120,
     "testCaseIds": ["tc-basic-print", "tc-color", "tc-duplex"]
   }
