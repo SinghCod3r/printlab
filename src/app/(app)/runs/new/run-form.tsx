@@ -10,14 +10,20 @@ import { RunProgress } from "./run-progress";
 const TRIGGER_URL = process.env.NEXT_PUBLIC_TRIGGER_URL;
 const FIELD = "flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+function dispatchKey(suiteId: string): string {
+  return suiteId.replace(/^suite-/, "");
+}
+
 export function RunForm({ testSuites }: { testSuites: TestSuite[] }) {
-  const [selectedType, setSelectedType] = useState(testSuites[0]?.type ?? "full");
+  const [selectedKey, setSelectedKey] = useState(
+    testSuites[0] ? dispatchKey(testSuites[0].id) : "full"
+  );
   const [showPassphrase, setShowPassphrase] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [status, setStatus] = useState("");
   const [startedAt, setStartedAt] = useState<number>();
 
-  const activeSuite = testSuites.find((suite) => suite.type === selectedType);
+  const activeSuite = testSuites.find((suite) => dispatchKey(suite.id) === selectedKey);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,13 +56,13 @@ export function RunForm({ testSuites }: { testSuites: TestSuite[] }) {
           <select
             id="suite"
             name="suite"
-            value={selectedType}
-            onChange={(event) => setSelectedType(event.target.value as TestSuite["type"])}
+            value={selectedKey}
+            onChange={(event) => setSelectedKey(event.target.value)}
             className={FIELD}
             required
           >
             {testSuites.map((suite) => (
-              <option key={suite.id} value={suite.type}>
+              <option key={suite.id} value={dispatchKey(suite.id)}>
                 {suite.name} ({suite.testCaseIds.length} tests)
               </option>
             ))}
