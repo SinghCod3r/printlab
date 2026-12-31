@@ -1,5 +1,120 @@
 [
   {
+    "id": "RUN-20261231-050038-1433",
+    "printerModelId": "printlab-virtual",
+    "simulatorId": "sim-cupsfilter",
+    "cupsVersion": "2.4.7",
+    "cupsFiltersVersion": "2.0.0",
+    "ghostscriptVersion": "10.02.1~dfsg1",
+    "printSystemType": "legacy-ppd",
+    "colorMode": "color",
+    "duplexMode": "simplex",
+    "orientation": "portrait",
+    "dpi": 150,
+    "documentId": "suite",
+    "testSuiteId": "suite-full",
+    "status": "passed",
+    "startedAt": "2026-12-31T05:00:38.443Z",
+    "completedAt": "2026-12-31T05:00:40.350Z",
+    "duration": 1.91,
+    "totalTests": 3,
+    "passedTests": 3,
+    "failedTests": 0,
+    "warningTests": 0,
+    "skippedTests": 0,
+    "currentTestIndex": 3,
+    "results": [
+      {
+        "id": "52aba9a2-03bb-4ef8-bc26-e09688ffdd5e",
+        "runId": "RUN-20261231-050038-1433",
+        "testCaseId": "tc-basic-print",
+        "verdict": "pass",
+        "threshold": 0.95,
+        "ssim": 1.0,
+        "psnr": 100.0,
+        "timestamp": "2026-12-31T05:00:38.443Z",
+        "expectedImageUrl": "/printlab/results/baselines/tc-basic-print.png",
+        "actualImageUrl": "/printlab/results/baselines/tc-basic-print.png",
+        "differenceImageUrl": null,
+        "failureReasons": [],
+        "pixelDifference": 0,
+        "affectedAreaPercent": 0.0,
+        "pages": [
+          {
+            "page": 1,
+            "ssim": 1.0,
+            "psnr": 100.0,
+            "pixelDifference": 0,
+            "affectedAreaPercent": 0.0
+          }
+        ],
+        "executionDuration": 0.49,
+        "logs": "> cupsfilter -p tests/printlab.ppd -m image/pwg-raster -o PageSize=A4 -o ColorModel=Gray -o Resolution=150dpi basic.pdf\nINFO: cfFilterChain: Running filter: pdftopdf\nINFO: cfFilterChain: Running filter: ghostscript\nVerdict: PASS"
+      },
+      {
+        "id": "a54dfc62-c4ce-42d9-868e-e7c216d2bcc9",
+        "runId": "RUN-20261231-050038-1433",
+        "testCaseId": "tc-color",
+        "verdict": "pass",
+        "threshold": 0.9,
+        "ssim": 1.0,
+        "psnr": 100.0,
+        "timestamp": "2026-12-31T05:00:38.937Z",
+        "expectedImageUrl": "/printlab/results/baselines/tc-color.png",
+        "actualImageUrl": "/printlab/results/baselines/tc-color.png",
+        "differenceImageUrl": null,
+        "failureReasons": [],
+        "pixelDifference": 0,
+        "affectedAreaPercent": 0.0,
+        "pages": [
+          {
+            "page": 1,
+            "ssim": 1.0,
+            "psnr": 100.0,
+            "pixelDifference": 0,
+            "affectedAreaPercent": 0.0
+          }
+        ],
+        "executionDuration": 0.83,
+        "logs": "> cupsfilter -p tests/printlab.ppd -m image/pwg-raster -o PageSize=A4 -o ColorModel=RGB -o Resolution=150dpi color.pdf\nINFO: cfFilterChain: Running filter: pdftopdf\nINFO: cfFilterChain: Running filter: ghostscript\nVerdict: PASS"
+      },
+      {
+        "id": "4ccd0476-6305-447e-90f9-c8608add6397",
+        "runId": "RUN-20261231-050038-1433",
+        "testCaseId": "tc-duplex",
+        "verdict": "pass",
+        "threshold": 0.95,
+        "ssim": 1.0,
+        "psnr": 100.0,
+        "timestamp": "2026-12-31T05:00:39.766Z",
+        "expectedImageUrl": "/printlab/results/baselines/tc-duplex.png",
+        "actualImageUrl": "/printlab/results/baselines/tc-duplex.png",
+        "differenceImageUrl": null,
+        "failureReasons": [],
+        "pixelDifference": 0,
+        "affectedAreaPercent": 0.0,
+        "pages": [
+          {
+            "page": 1,
+            "ssim": 1.0,
+            "psnr": 100.0,
+            "pixelDifference": 0,
+            "affectedAreaPercent": 0.0
+          },
+          {
+            "page": 2,
+            "ssim": 1.0,
+            "psnr": 100.0,
+            "pixelDifference": 0,
+            "affectedAreaPercent": 0.0
+          }
+        ],
+        "executionDuration": 0.56,
+        "logs": "> cupsfilter -p tests/printlab.ppd -m image/pwg-raster -o PageSize=A4 -o ColorModel=Gray -o Resolution=150dpi -o Duplex=DuplexNoTumble duplex.pdf\nINFO: cfFilterChain: Running filter: pdftopdf\nINFO: cfFilterChain: Running filter: ghostscript\nVerdict: PASS"
+      }
+    ]
+  },
+  {
     "id": "RUN-20261230-045651",
     "printerModelId": "printlab-virtual",
     "simulatorId": "sim-cupsfilter",
